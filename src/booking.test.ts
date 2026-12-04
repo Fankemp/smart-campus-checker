@@ -268,15 +268,24 @@ describe('regression: duration feedback (issue #1, #2)', () => {
     });
   });
 
-  it('overlap, blocked room and adjacent slots keep their decisions and messages', () => {
+  it('overlap keeps its decision and message', () => {
     expect(evaluateBooking({ start: 630, end: 690, ...fixture() }).reasons).toEqual([
       'Overlaps an existing booking 600-660 (10:00–11:00).',
     ]);
+  });
+
+  it('blocked room keeps its decision and message', () => {
     expect(evaluateBooking({ start: 660, end: 720, ...makeFixture({ blocked: true }) }).reasons).toEqual([
       'Room is blocked and cannot be booked.',
     ]);
-    expect(canBook({ start: 660, end: 720, ...fixture() })).toBe(true); // starts when the booking ends
-    expect(canBook({ start: 541, end: 600, ...fixture() })).toBe(true); // ends when the booking starts
+  });
+
+  it('slot starting when the booking ends is allowed', () => {
+    expect(canBook({ start: 660, end: 720, ...fixture() })).toBe(true);
+  });
+
+  it('slot ending when the booking starts is allowed', () => {
+    expect(canBook({ start: 541, end: 600, ...fixture() })).toBe(true);
   });
 
   it('does not change the existing bookings', () => {
