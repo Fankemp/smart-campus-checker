@@ -48,7 +48,9 @@ export function evaluateBooking({ start, end, now, blocked, bookings }: BookingR
     reasons.push(`Start must be after the current time (${now} = ${toHHMM(now)}).`);
   }
   if (end > start && end - start > MAX_DURATION) {
-    reasons.push(`Maximum duration is ${MAX_DURATION} minutes.`);
+    // Name the requested length so the student sees by how much the slot is too long (issue #1).
+    // Keep the phrase "maximum duration": deriveReasonCode() maps it to TOO_LONG.
+    reasons.push(`Requested ${end - start} minutes; maximum duration is ${MAX_DURATION} minutes.`);
   }
   if (blocked) {
     reasons.push('Room is blocked and cannot be booked.');

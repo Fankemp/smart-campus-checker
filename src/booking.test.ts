@@ -140,7 +140,7 @@ describe('evaluateBooking', () => {
         'Start must be between 0 and 1440 (minutes after midnight).',
         'End must be between 0 and 1440 (minutes after midnight).',
         'Start must be after the current time (540 = 09:00).',
-        'Maximum duration is 120 minutes.',
+        'Requested 1505 minutes; maximum duration is 120 minutes.',
       ],
     });
   });
