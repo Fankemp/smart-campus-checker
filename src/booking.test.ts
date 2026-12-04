@@ -245,3 +245,44 @@ describe('regression: non-integer minutes', () => {
     expect(canBook({ start: 600, end: Infinity, ...noBookings })).toBe(false);
   });
 });
+
+// Issue #2: regression tests for the duration feedback (fictional fixture only).
+describe('regression: duration feedback (issue #1, #2)', () => {
+  const fixture = () => makeFixture();
+
+  it('121 minutes: rejected and the reason names the requested length and the limit', () => {
+    expect(evaluateBooking({ start: 720, end: 841, ...fixture() })).toEqual({
+      allowed: false,
+      reasons: ['Requested 121 minutes; maximum duration is 120 minutes.'],
+    });
+  });
+
+  it('120 minutes: allowed with no reasons', () => {
+    expect(evaluateBooking({ start: 720, end: 840, ...fixture() })).toEqual({ allowed: true, reasons: [] });
+  });
+
+  it('0 minutes: rejected as an ordering problem, without a duration message', () => {
+    expect(evaluateBooking({ start: 720, end: 720, ...fixture() })).toEqual({
+      allowed: false,
+      reasons: ['End must be after start.'],
+    });
+  });
+
+  it('overlap, blocked room and adjacent slots keep their decisions and messages', () => {
+    expect(evaluateBooking({ start: 630, end: 690, ...fixture() }).reasons).toEqual([
+      'Overlaps an existing booking 600-660 (10:00–11:00).',
+    ]);
+    expect(evaluateBooking({ start: 660, end: 720, ...makeFixture({ blocked: true }) }).reasons).toEqual([
+      'Room is blocked and cannot be booked.',
+    ]);
+    expect(canBook({ start: 660, end: 720, ...fixture() })).toBe(true); // starts when the booking ends
+    expect(canBook({ start: 541, end: 600, ...fixture() })).toBe(true); // ends when the booking starts
+  });
+
+  it('does not change the existing bookings', () => {
+    const input = { start: 720, end: 841, ...fixture() };
+    const before = structuredClone(input.bookings);
+    evaluateBooking(input);
+    expect(input.bookings).toEqual(before);
+  });
+});

@@ -178,6 +178,10 @@ describe('reason code derivation from checker reasons', () => {
     expect(deriveReasonCode(['Overlaps an existing booking 600-660 (10:00–11:00).'])).toBe('OVERLAP');
   });
 
+  it('maps the new duration message (issue #1) to TOO_LONG', () => {
+    expect(deriveReasonCode(['Requested 121 minutes; maximum duration is 120 minutes.'])).toBe('TOO_LONG');
+  });
+
   it('maps blocked-room reasons to BLOCKED', () => {
     expect(deriveReasonCode(['Room is blocked and cannot be booked.'])).toBe('BLOCKED');
   });
