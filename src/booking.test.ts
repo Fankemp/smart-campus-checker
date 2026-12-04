@@ -140,7 +140,7 @@ describe('evaluateBooking', () => {
         'Start must be between 0 and 1440 (minutes after midnight).',
         'End must be between 0 and 1440 (minutes after midnight).',
         'Start must be after the current time (540 = 09:00).',
-        'Maximum duration is 120 minutes.',
+        'Requested 1505 minutes; maximum duration is 120 minutes.',
       ],
     });
   });
@@ -243,5 +243,55 @@ describe('regression: non-integer minutes', () => {
 
   it('rejects an Infinity end', () => {
     expect(canBook({ start: 600, end: Infinity, ...noBookings })).toBe(false);
+  });
+});
+
+// Issue #2: regression tests for the duration feedback (fictional fixture only).
+describe('regression: duration feedback (issue #1, #2)', () => {
+  const fixture = () => makeFixture();
+
+  it('121 minutes: rejected and the reason names the requested length and the limit', () => {
+    expect(evaluateBooking({ start: 720, end: 841, ...fixture() })).toEqual({
+      allowed: false,
+      reasons: ['Requested 121 minutes; maximum duration is 120 minutes.'],
+    });
+  });
+
+  it('120 minutes: allowed with no reasons', () => {
+    expect(evaluateBooking({ start: 720, end: 840, ...fixture() })).toEqual({ allowed: true, reasons: [] });
+  });
+
+  it('0 minutes: rejected as an ordering problem, without a duration message', () => {
+    expect(evaluateBooking({ start: 720, end: 720, ...fixture() })).toEqual({
+      allowed: false,
+      reasons: ['End must be after start.'],
+    });
+  });
+
+  it('overlap keeps its decision and message', () => {
+    expect(evaluateBooking({ start: 630, end: 690, ...fixture() }).reasons).toEqual([
+      'Overlaps an existing booking 600-660 (10:00–11:00).',
+    ]);
+  });
+
+  it('blocked room keeps its decision and message', () => {
+    expect(evaluateBooking({ start: 660, end: 720, ...makeFixture({ blocked: true }) }).reasons).toEqual([
+      'Room is blocked and cannot be booked.',
+    ]);
+  });
+
+  it('slot starting when the booking ends is allowed', () => {
+    expect(canBook({ start: 660, end: 720, ...fixture() })).toBe(true);
+  });
+
+  it('slot ending when the booking starts is allowed', () => {
+    expect(canBook({ start: 541, end: 600, ...fixture() })).toBe(true);
+  });
+
+  it('does not change the existing bookings', () => {
+    const input = { start: 720, end: 841, ...fixture() };
+    const before = structuredClone(input.bookings);
+    evaluateBooking(input);
+    expect(input.bookings).toEqual(before);
   });
 });
